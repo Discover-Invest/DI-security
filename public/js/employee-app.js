@@ -589,7 +589,7 @@ async function processQRScan(qrCode) {
             queueOfflineScan(scanData);
             resultEl.innerHTML = `
                 <div style="text-align: center;">
-                    <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">💾</div>
+                    <div class="result-icon" style="color: var(--warning-color);"><svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></div>
                     <div style="font-weight: 700; color: var(--warning-color); margin-bottom: 0.25rem;">СОХРАНЕНО ОФФЛАЙН</div>
                     <div style="font-size: 0.8rem;">Данные будут отправлены при появлении сети</div>
                 </div>
@@ -618,7 +618,7 @@ async function processQRScan(qrCode) {
             // Показываем успех
             resultEl.innerHTML = `
                 <div style="text-align: center;">
-                    <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">✅</div>
+                    <div class="result-icon" style="color: var(--success-color);"><svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></div>
                     <div style="font-weight: 700; color: var(--success-color); margin-bottom: 0.25rem;">ОТМЕТКА ПРИНЯТА</div>
                     <div style="font-size: 1rem; font-weight: 600;">${data.checkpoint.name}</div>
                 </div>
@@ -686,7 +686,7 @@ async function syncOfflineData() {
 function handleScanError(error, resultEl) {
     resultEl.innerHTML = `
         <div style="text-align: center;">
-            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">❌</div>
+            <div class="result-icon" style="color: var(--danger-color);"><svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg></div>
             <div style="font-weight: 700; color: var(--danger-color); margin-bottom: 0.25rem;">НЕ СОХРАНЕНО</div>
             <div style="font-size: 0.875rem;">${error.message}</div>
         </div>
@@ -704,7 +704,7 @@ async function loadScanHistory() {
         if (data.scans.length === 0) {
             historyEl.innerHTML = `
                 <div style="text-align: center; padding: 2rem; color: var(--text-muted);">
-                    <div style="font-size: 3rem; margin-bottom: 1rem;">📋</div>
+                    <div style="margin-bottom: 0.75rem; display: flex; justify-content: center;"><svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
                     <div>Нет сканирований</div>
                 </div>
             `;
@@ -714,7 +714,7 @@ async function loadScanHistory() {
         historyEl.innerHTML = data.scans.map(scan => `
             <div class="scan-item">
                 <div class="scan-icon ${scan.is_valid ? 'success' : 'error'}">
-                    ${scan.is_valid ? '✅' : '❌'}
+                    ${scan.is_valid ? '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>' : '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>'}
                 </div>
                 <div class="scan-details">
                     <div class="scan-checkpoint">${scan.checkpoint_name}</div>

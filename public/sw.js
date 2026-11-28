@@ -1,45 +1,54 @@
-const CACHE_NAME = 'di-security-v1';
+// Новая версия кэша: при обновлении телефоны сбрасывают старые файлы и берут новый дизайн.
+const CACHE_NAME = 'index-security-v2';
 const ASSETS = [
     '/',
     '/index.html',
     '/css/employee.css',
-    '/js/employee-app.js',
-    '/images/logo.svg',
+    '/css/index-employee.css?v=1',
+    '/js/theme.js?v=1',
+    '/js/employee-app.js?v=2.7',
+    '/images/index-logo-light.svg',
+    '/images/index-logo-dark.svg',
+    '/images/index-mark.svg',
     'https://unpkg.com/html5-qrcode'
 ];
 
-// Установка: кешируем ресурсы
+// Установка: кешируем ресурсы (ошибка одного файла не ломает установку)
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(ASSETS);
-        })
+        caches.open(CACHE_NAME).then((cache) =>
+            Promise.all(ASSETS.map((url) => cache.add(url).catch(() => null)))
+        )
     );
     self.skipWaiting();
 });
 
-// Активация: очистка старых кешей
+// Активация: очистка старых кешей и переход открытых вкладок на новую версию
 self.addEventListener('activate', (event) => {
     event.waitUntil(
-        caches.keys().then((keys) => {
-            return Promise.all(
-                keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-            );
-        })
+        caches.keys()
+            .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+            .then(() => self.clients.claim())
     );
 });
 
-// Перехват запросов
+// Сначала сеть (всегда свежий интерфейс), без сети — из кеша.
 self.addEventListener('fetch', (event) => {
-    // Для API запросов не используем кеш (всегда идем в сеть, 
-    // а оффлайн-логику обработаем в самом JS коде приложения)
-    if (event.request.url.includes('/api/')) {
+    const req = event.request;
+    // API не кешируем: оффлайн-логика сканов — в самом приложении
+    if (req.method !== 'GET' || req.url.includes('/api/')) {
         return;
     }
 
     event.respondWith(
-        caches.match(event.request).then((cachedResponse) => {
-            return cachedResponse || fetch(event.request);
-        })
+        fetch(req)
+            .then((res) => {
+                if (res && res.ok && (req.url.startsWith(self.location.origin) || req.url.includes('unpkg.com'))) {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+                }
+                return res;
+            })
+            .catch(() => caches.match(req).then((cached) => cached || caches.match('/')))
     );
 });

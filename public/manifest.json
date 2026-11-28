@@ -1,18 +1,19 @@
 {
-    "short_name": "DI Security",
-    "name": "Система Охраны DI Security",
+    "short_name": "INDEX Охрана",
+    "name": "INDEX — Служба охраны",
     "icons": [
         {
-            "src": "/images/logo.svg",
+            "src": "/images/index-mark.svg",
             "type": "image/svg+xml",
-            "sizes": "512x512"
+            "sizes": "any",
+            "purpose": "any"
         }
     ],
     "start_url": "/",
-    "background_color": "#0f172a",
+    "background_color": "#FFFFFF",
     "display": "standalone",
     "scope": "/",
-    "theme_color": "#2563eb",
+    "theme_color": "#00B14C",
     "shortcuts": [
         {
             "name": "Сканировать",
@@ -20,8 +21,8 @@
             "url": "/#scanner",
             "icons": [
                 {
-                    "src": "/images/logo.svg",
-                    "sizes": "192x192"
+                    "src": "/images/index-mark.svg",
+                    "sizes": "any"
                 }
             ]
         }

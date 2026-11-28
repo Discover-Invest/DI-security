@@ -486,6 +486,10 @@ function renderScansChart(chartData) {
     scansChart.destroy();
   }
 
+  const themeVar = (name, fallback) => (getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback);
+  const chartText = themeVar('--text-muted', '#5F6D66');
+  const chartGrid = themeVar('--border', '#E2E8E4');
+
   scansChart = new Chart(ctx, {
     type: 'line',
     data: {
@@ -493,8 +497,10 @@ function renderScansChart(chartData) {
       datasets: [{
         label: 'Сканирования',
         data: chartData.data,
-        borderColor: '#3b82f6',
-        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+        borderColor: '#00B14C',
+        backgroundColor: 'rgba(0, 177, 76, 0.12)',
+        pointBackgroundColor: '#00B14C',
+        borderWidth: 2.5,
         tension: 0.4,
         fill: true
       }]
@@ -505,7 +511,7 @@ function renderScansChart(chartData) {
       plugins: {
         legend: {
           labels: {
-            color: '#cbd5e1'
+            color: chartText
           }
         }
       },
@@ -513,18 +519,18 @@ function renderScansChart(chartData) {
         y: {
           beginAtZero: true,
           ticks: {
-            color: '#94a3b8'
+            color: chartText
           },
           grid: {
-            color: '#334155'
+            color: chartGrid
           }
         },
         x: {
           ticks: {
-            color: '#94a3b8'
+            color: chartText
           },
           grid: {
-            color: '#334155'
+            color: chartGrid
           }
         }
       }
@@ -812,7 +818,7 @@ function renderRealtimeMap(checkpoints, patrols) {
       const marker = L.marker([cp.latitude, cp.longitude], { icon }).addTo(realtimeMap);
 
       marker.bindPopup(`
-        <div style="min-width: 220px; padding: 5px; color: #1e293b;">
+        <div style="min-width: 220px; padding: 5px; color: var(--text-primary);">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
             <strong style="font-size: 1.1rem; flex: 1; margin-right: 10px;">${cp.name}</strong>
             <span style="background: var(--bg-tertiary); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-weight: bold; color: var(--primary); border: 1px solid var(--border);">
@@ -913,10 +919,10 @@ function renderRealtimeMap(checkpoints, patrols) {
     const marker = new ymaps.Placemark([cp.latitude, cp.longitude], {
       iconCaption: mapVisibility.names ? cp.name : '',
       balloonContent: `
-        <div style="min-width: 220px; padding: 5px; color: #1e293b;">
+        <div style="min-width: 220px; padding: 5px; color: #12201A;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
               <strong style="font-size: 1.1rem; flex: 1; margin-right: 10px;">${cp.name}</strong>
-              <span style="background: rgba(0,0,0,0.1); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-weight: bold; color: #2563eb; border: 1px solid rgba(0,0,0,0.1);">
+              <span style="background: rgba(0,0,0,0.1); padding: 2px 6px; border-radius: 4px; font-family: monospace; font-weight: bold; color: #007F38; border: 1px solid rgba(0,0,0,0.1);">
                 ${cp.short_code || '----'}
               </span>
             </div>
@@ -1619,7 +1625,7 @@ function showCheckpointModal(checkpoint = null) {
           // Создаем кастомную иконку (синяя точка), которой не нужны картинки
           const blueDotIcon = L.divIcon({
             className: 'custom-div-icon',
-            html: `<div style="width: 20px; height: 20px; background: #3b82f6; border: 3px solid white; border-radius: 50%; box-shadow: 0 0 10px rgba(0,0,0,0.5);"></div>`,
+            html: `<div style="width: 20px; height: 20px; background: #00B14C; border: 3px solid white; border-radius: 50%; box-shadow: 0 0 10px rgba(0,0,0,0.5);"></div>`,
             iconSize: [20, 20],
             iconAnchor: [10, 10]
           });
@@ -3008,7 +3014,7 @@ function renderKPI(data, fromDate, toDate) {
         <span class="badge badge-success" style="padding: 0.5rem 1rem; font-size: 1rem; border-radius: 20px;">${item.totalScans}</span>
       </td>
       <td style="text-align: center;">
-        <span class="badge badge-info" style="background: rgba(14, 165, 233, 0.1); color: #0ea5e9; border: 1px solid rgba(14, 165, 233, 0.2);">${item.uniquePoints.size}</span>
+        <span class="badge badge-info" style="background: var(--soft); color: var(--success); border: 1px solid var(--soft-line);">${item.uniquePoints.size}</span>
       </td>
       <td style="text-align: center; color: var(--text-muted); font-size: 0.9rem;">
         ~${avgPerDay} / день
