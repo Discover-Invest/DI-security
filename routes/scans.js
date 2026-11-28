@@ -177,6 +177,38 @@ router.post('/scan', [
 });
 
 // Получение статистики сканирований (для админа)
+// KPI за месяц: считается в базе по всем сканам месяца (время в базе — ташкентское)
+router.get('/kpi', authenticateToken, async (req, res) => {
+    if (req.user.role !== 'admin') {
+        return res.status(403).json({ error: 'Недостаточно прав' });
+    }
+    const year = parseInt(req.query.year, 10);
+    const month = parseInt(req.query.month, 10); // 0–11, как в выпадающем списке
+    if (!Number.isInteger(year) || !Number.isInteger(month) || month < 0 || month > 11 || year < 2000 || year > 2100) {
+        return res.status(400).json({ error: 'Неверный период' });
+    }
+    try {
+        const result = await pool.query(
+            `SELECT u.id AS user_id, u.full_name AS name,
+                    COUNT(*)::int AS total_scans,
+                    COUNT(DISTINCT s.checkpoint_id)::int AS unique_points,
+                    COUNT(*) FILTER (WHERE s.is_valid)::int AS valid_scans,
+                    COUNT(DISTINCT date(s.scan_time))::int AS active_days
+             FROM scans s
+             JOIN users u ON u.id = s.user_id
+             WHERE s.scan_time >= make_date($1, $2, 1)
+               AND s.scan_time < (make_date($1, $2, 1) + interval '1 month')
+             GROUP BY u.id, u.full_name
+             ORDER BY total_scans DESC`,
+            [year, month + 1]
+        );
+        res.json({ leaderboard: result.rows });
+    } catch (error) {
+        console.error('Ошибка KPI:', error);
+        res.status(500).json({ error: 'Ошибка сервера' });
+    }
+});
+
 router.get('/stats', authenticateToken, async (req, res) => {
     try {
         const { from_date, to_date } = req.query;

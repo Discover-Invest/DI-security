@@ -2942,28 +2942,14 @@ async function loadKPI() {
   try {
     showNotification('Загрузка данных KPI...', 'info');
 
-    // We fetch ALL scans for the month. 
-    // Optimization note: This might need a specialized backend endpoint for scale.
-    const scansData = await apiRequest(`/scans?from_date=${fromStr}&to_date=${toStr}&limit=5000`);
-
-    // Group scans by user
-    const stats = {};
-    scansData.scans.forEach(scan => {
-      if (!stats[scan.user_id]) {
-        stats[scan.user_id] = {
-          name: scan.user_name || `ID: ${scan.user_id}`,
-          totalScans: 0,
-          uniquePoints: new Set(),
-          validScans: 0
-        };
-      }
-      stats[scan.user_id].totalScans++;
-      stats[scan.user_id].uniquePoints.add(scan.checkpoint_id);
-      if (scan.is_valid) stats[scan.user_id].validScans++;
-    });
-
-    // Convert to array and sort by totalScans desc
-    const leaderboard = Object.values(stats).sort((a, b) => b.totalScans - a.totalScans);
+    // Сервер считает KPI по всем сканам месяца (раньше брались только последние 5000)
+    const kpiData = await apiRequest(`/scans/kpi?year=${encodeURIComponent(year)}&month=${month}`);
+    const leaderboard = kpiData.leaderboard.map(row => ({
+      name: row.name || `ID: ${row.user_id}`,
+      totalScans: row.total_scans,
+      uniquePoints: { size: row.unique_points },
+      validScans: row.valid_scans
+    }));
 
     renderKPI(leaderboard, fromDate, toDate);
   } catch (error) {
@@ -2999,9 +2985,10 @@ function renderKPI(data, fromDate, toDate) {
     // Highlight top 3
     let placeClass = '';
     let placeEmoji = index + 1;
-    if (index === 0) { placeClass = 'place-first'; placeEmoji = '🥇'; }
-    else if (index === 1) { placeClass = 'place-second'; placeEmoji = '🥈'; }
-    else if (index === 2) { placeClass = 'place-third'; placeEmoji = '🥉'; }
+    if (index === 0) { placeClass = 'place-first'; }
+    else if (index === 1) { placeClass = 'place-second'; }
+    else if (index === 2) { placeClass = 'place-third'; }
+    if (placeClass) placeEmoji = `<span class="place-badge ${placeClass}">${index + 1}</span>`;
 
     tr.innerHTML = `
       <td style="text-align: center; font-weight: bold; font-size: 1.1rem;">${placeEmoji}</td>
