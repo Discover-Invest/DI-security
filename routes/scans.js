@@ -77,6 +77,17 @@ router.post('/scan', [
     const { qr_code_data, latitude, longitude, notes } = req.body;
     const userId = req.user.id;
 
+    // Время скана: для сканов, сохранённых без сети, телефон присылает реальное время.
+    // Принимаем его, если оно не в будущем (допуск 2 мин) и не старше 48 часов.
+    let scanTime = new Date();
+    if (req.body.scan_time) {
+        const t = new Date(req.body.scan_time);
+        const now = Date.now();
+        if (!isNaN(t.getTime()) && t.getTime() <= now + 2 * 60 * 1000 && t.getTime() >= now - 48 * 3600 * 1000) {
+            scanTime = t;
+        }
+    }
+
     const client = await pool.connect();
 
     try {
@@ -112,12 +123,36 @@ router.post('/scan', [
             });
         }
 
+        // Защита от дублей: один сотрудник + одна точка в пределах 60 секунд = один скан.
+        // Блокировка на пару (сотрудник, точка), чтобы одновременные повторы не проскочили оба.
+        await client.query('SELECT pg_advisory_xact_lock($1, $2)', [userId, checkpoint.id]);
+        const dup = await client.query(
+            `SELECT * FROM scans
+             WHERE user_id = $1 AND checkpoint_id = $2
+               AND scan_time BETWEEN (($3::timestamptz AT TIME ZONE 'Asia/Tashkent') - interval '60 seconds') AND (($3::timestamptz AT TIME ZONE 'Asia/Tashkent') + interval '60 seconds')
+             ORDER BY id LIMIT 1`,
+            [userId, checkpoint.id, scanTime.toISOString()]
+        );
+        if (dup.rows.length > 0) {
+            await client.query('COMMIT');
+            return res.status(200).json({
+                message: 'Эта точка уже отмечена',
+                duplicate: true,
+                scan: dup.rows[0],
+                checkpoint: {
+                    name: checkpoint.name,
+                    type: checkpoint.checkpoint_type
+                },
+                distance_meters: distance
+            });
+        }
+
         // Запись сканирования (без привязки к смене)
         const scanResult = await client.query(
-            `INSERT INTO scans (user_id, checkpoint_id, latitude, longitude, distance_meters, is_valid, shift_id, notes)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+            `INSERT INTO scans (user_id, checkpoint_id, latitude, longitude, distance_meters, is_valid, shift_id, notes, scan_time)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, ($9::timestamptz AT TIME ZONE 'Asia/Tashkent'))
        RETURNING *`,
-            [userId, checkpoint.id, latitude, longitude, distance, isWithinRadius, null, notes || null]
+            [userId, checkpoint.id, latitude, longitude, distance, isWithinRadius, null, notes || null, scanTime.toISOString()]
         );
 
         await client.query('COMMIT');

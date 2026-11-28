@@ -113,35 +113,19 @@ async function initDatabase() {
     await client.query('CREATE INDEX IF NOT EXISTS idx_shifts_date ON shifts(shift_date);');
     console.log('✅ Индексы созданы');
 
-    // Создание администратора по умолчанию
-    const adminPassword = await bcrypt.hash('admin123', 10);
-    await client.query(`
-      INSERT INTO users (phone, password_hash, first_name, last_name, patronymic, full_name, role)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
-      ON CONFLICT (phone) DO NOTHING;
-    `, ['+998901234567', adminPassword, 'Админ', 'Администратор', 'Системович', 'Администратор Админ Системович', 'admin']);
-    console.log('✅ Администратор по умолчанию создан (+998901234567 / admin123)');
-
-    // Создание тестовых данных
-    const testPassword = await bcrypt.hash('test123', 10);
-
-    // Тестовый КПП сотрудник
-    const kppResult = await client.query(`
-      INSERT INTO users (phone, password_hash, first_name, last_name, patronymic, full_name, role)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
-      ON CONFLICT (phone) DO NOTHING
-      RETURNING id;
-    `, ['+998901111111', testPassword, 'Иван', 'Иванов', 'Иванович', 'Иванов Иван Иванович', 'kpp']);
-
-    // Тестовый патруль
-    const patrolResult = await client.query(`
-      INSERT INTO users (phone, password_hash, first_name, last_name, patronymic, full_name, role)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
-      ON CONFLICT (phone) DO NOTHING
-      RETURNING id;
-    `, ['+998902222222', testPassword, 'Петр', 'Петров', 'Петрович', 'Петров Петр Петрович', 'patrol']);
-
-    console.log('✅ Тестовые пользователи созданы (+998901111111 / test123 и +998902222222 / test123)');
+    // Администратор по умолчанию — только для пустой установки (если в базе нет ни одного админа).
+    // Тестовых сотрудников с известными паролями больше не создаём.
+    const adminExists = await client.query("SELECT 1 FROM users WHERE role = 'admin' LIMIT 1");
+    if (adminExists.rows.length === 0) {
+      const initialPassword = process.env.INITIAL_ADMIN_PASSWORD || 'admin123';
+      const adminPassword = await bcrypt.hash(initialPassword, 10);
+      await client.query(`
+        INSERT INTO users (phone, password_hash, first_name, last_name, patronymic, full_name, role)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        ON CONFLICT (phone) DO NOTHING;
+      `, ['+998901234567', adminPassword, 'Админ', 'Администратор', 'Системович', 'Администратор Админ Системович', 'admin']);
+      console.log('✅ Создан первый администратор +998901234567 — смените пароль после входа');
+    }
 
     // Создание тестовых контрольных точек (только если таблица пуста)
     const checkCP = await client.query('SELECT id FROM checkpoints LIMIT 1');
@@ -166,11 +150,6 @@ async function initDatabase() {
     }
 
     console.log('\n🎉 Инициализация базы данных завершена успешно!');
-    console.log('\n📝 Учетные данные для входа:');
-    console.log('   Админ: +998901234567 / admin123');
-    console.log('   КПП: +998901111111 / test123');
-    console.log('   Патруль: +998902222222 / test123\n');
-
   } catch (error) {
     console.error('❌ Ошибка при инициализации базы данных:', error);
     throw error;

@@ -115,10 +115,17 @@ async function apiRequest(endpoint, options = {}) {
         headers
     });
 
-    const data = await response.json();
+    let data = {};
+    try {
+        data = await response.json();
+    } catch (e) {
+        data = {};
+    }
 
     if (!response.ok) {
-        throw new Error(data.error || 'Ошибка запроса');
+        const err = new Error(data.error || (response.status >= 500 ? 'Сервер временно недоступен' : 'Ошибка запроса'));
+        err.status = response.status;
+        throw err;
     }
 
     return data;
@@ -505,6 +512,15 @@ async function loadCheckpoints() {
 
 // QR Scanner
 let html5QrCode = null;
+let cameraScanLocked = false;
+let lastScanCode = null;
+let lastScanAt = 0;
+let offlineSyncRunning = false;
+
+// Сервер недоступен (нет ответа или ошибка 5xx) — скан сохраняем в очередь, а не теряем
+function isServerUnavailable(error) {
+    return !error.status || error.status >= 500;
+}
 
 async function openQRScanner() {
     document.getElementById('qr-scanner-modal').classList.add('active');
@@ -520,10 +536,13 @@ async function openQRScanner() {
             { facingMode: "environment" },
             config,
             (decodedText) => {
-                // Success
-                html5QrCode.stop();
+                // Камера читает код ~10 раз в секунду: берём только первое срабатывание
+                if (cameraScanLocked) return;
+                cameraScanLocked = true;
+                html5QrCode.stop().catch(() => { });
                 document.getElementById('qr-scanner-modal').classList.remove('active');
                 processQRScan(decodedText);
+                setTimeout(() => { cameraScanLocked = false; }, 3000);
             },
             (errorMessage) => {
                 // scan error, ignore
@@ -562,6 +581,14 @@ async function submitManualQR() {
 }
 
 async function processQRScan(qrCode) {
+    // Тот же код в течение 15 секунд — это повтор, а не новый обход
+    const nowMs = Date.now();
+    if (qrCode === lastScanCode && nowMs - lastScanAt < 15000) {
+        console.log('⏭ Повтор того же кода, пропускаю:', qrCode);
+        return;
+    }
+    lastScanCode = qrCode;
+    lastScanAt = nowMs;
     console.log('🔍 Начинаю обработку QR:', qrCode);
     if (!navigator.geolocation) {
         showNotification('GPS не поддерживается', 'error');
@@ -586,20 +613,10 @@ async function processQRScan(qrCode) {
 
         if (!navigator.onLine) {
             // OFFLINE MODE
-            queueOfflineScan(scanData);
-            resultEl.innerHTML = `
-                <div style="text-align: center;">
-                    <div class="result-icon" style="color: var(--warning-color);"><svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></div>
-                    <div style="font-weight: 700; color: var(--warning-color); margin-bottom: 0.25rem;">СОХРАНЕНО ОФФЛАЙН</div>
-                    <div style="font-size: 0.8rem;">Данные будут отправлены при появлении сети</div>
-                </div>
-            `;
-            // Reset modal if manual input
-            if (document.getElementById('qr-scanner-modal').classList.contains('active')) {
-                setTimeout(closeQRScanner, 1500);
-            }
+            saveScanForLater(scanData, resultEl);
             return;
         }
+
 
         try {
             const data = await apiRequest('/scans/scan', {
@@ -609,8 +626,8 @@ async function processQRScan(qrCode) {
 
             console.log('✅ Ответ сервера:', data);
 
-            // Обновляем счетчик если идет патруль
-            if (patrolSession) {
+            // Обновляем счетчик если идет патруль (повтор той же точки не считаем)
+            if (patrolSession && !data.duplicate) {
                 scanCount++;
                 document.getElementById('session-scans').textContent = scanCount;
             }
@@ -619,11 +636,11 @@ async function processQRScan(qrCode) {
             resultEl.innerHTML = `
                 <div style="text-align: center;">
                     <div class="result-icon" style="color: var(--success-color);"><svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></div>
-                    <div style="font-weight: 700; color: var(--success-color); margin-bottom: 0.25rem;">ОТМЕТКА ПРИНЯТА</div>
+                    <div style="font-weight: 700; color: var(--success-color); margin-bottom: 0.25rem;">${data.duplicate ? 'ТОЧКА УЖЕ ОТМЕЧЕНА' : 'ОТМЕТКА ПРИНЯТА'}</div>
                     <div style="font-size: 1rem; font-weight: 600;">${data.checkpoint.name}</div>
                 </div>
             `;
-            showNotification('Отметка успешно сохранена', 'success');
+            showNotification(data.duplicate ? 'Эта точка уже отмечена' : 'Отметка успешно сохранена', 'success');
 
             if (document.getElementById('qr-scanner-modal').classList.contains('active')) {
                 setTimeout(closeQRScanner, 1500);
@@ -636,10 +653,19 @@ async function processQRScan(qrCode) {
 
         } catch (error) {
             console.error('❌ Ошибка сканирования:', error);
+            if (isServerUnavailable(error)) {
+                // Сеть есть, но сервер не ответил — не теряем скан
+                saveScanForLater(scanData, resultEl);
+                return;
+            }
+            // Код ошибки 4xx (далеко от точки, неверный код) — повторять нет смысла,
+            // разрешаем сразу отсканировать снова
+            lastScanCode = null;
             handleScanError(error, resultEl);
         }
     }, (error) => {
         console.error('❌ Ошибка GPS:', error);
+        lastScanCode = null; // GPS не сработал — даём повторить тот же код сразу
         showNotification('Не удалось получить GPS: ' + error.message, 'error');
         resultEl.innerHTML = '<div style="text-align: center;">❌ Ошибка GPS</div>';
     }, {
@@ -647,6 +673,20 @@ async function processQRScan(qrCode) {
         timeout: 10000,
         maximumAge: 0
     });
+}
+
+function saveScanForLater(scanData, resultEl) {
+    queueOfflineScan(scanData);
+    resultEl.innerHTML = `
+        <div style="text-align: center;">
+            <div class="result-icon" style="color: var(--warning-color);"><svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg></div>
+            <div style="font-weight: 700; color: var(--warning-color); margin-bottom: 0.25rem;">СОХРАНЕНО НА ТЕЛЕФОНЕ</div>
+            <div style="font-size: 0.8rem;">Отметка уйдёт на сервер автоматически, как только он станет доступен</div>
+        </div>
+    `;
+    if (document.getElementById('qr-scanner-modal').classList.contains('active')) {
+        setTimeout(closeQRScanner, 1500);
+    }
 }
 
 function queueOfflineScan(scan) {
@@ -657,31 +697,52 @@ function queueOfflineScan(scan) {
 }
 
 async function syncOfflineData() {
+    // Одна синхронизация за раз: иначе одна и та же очередь уходит дважды (дубли)
+    if (offlineSyncRunning || !authToken) return;
     const queue = JSON.parse(localStorage.getItem('offline_scans') || '[]');
     if (queue.length === 0) return;
+    offlineSyncRunning = true;
 
-    console.log(`🔄 Синхронизация данных: ${queue.length} сканов...`);
-    showNotification(`Синхронизация ${queue.length} сохраненных сканов...`, 'info');
+    try {
+        console.log(`🔄 Синхронизация данных: ${queue.length} сканов...`);
+        showNotification(`Синхронизация ${queue.length} сохраненных сканов...`, 'info');
 
-    const remaining = [];
-    for (const scan of queue) {
-        try {
-            await apiRequest('/scans/scan', {
-                method: 'POST',
-                body: JSON.stringify(scan)
-            });
-        } catch (error) {
-            console.error('Не удалось отправить скан, оставляем в очереди:', error);
-            remaining.push(scan);
+        const remaining = [];
+        let dropped = 0;
+        for (const scan of queue) {
+            try {
+                await apiRequest('/scans/scan', {
+                    method: 'POST',
+                    body: JSON.stringify(scan)
+                });
+            } catch (error) {
+                if (isServerUnavailable(error)) {
+                    console.error('Сервер недоступен, скан остаётся в очереди:', error);
+                    remaining.push(scan);
+                } else {
+                    // Сервер отклонил скан (далеко, неверный код) — повтор не поможет
+                    console.error('Скан отклонён сервером, убираю из очереди:', error);
+                    dropped++;
+                }
+            }
         }
-    }
 
-    localStorage.setItem('offline_scans', JSON.stringify(remaining));
-    if (remaining.length === 0) {
-        showNotification('Все оффлайн данные синхронизированы', 'success');
-        loadScanHistory();
+        // За время отправки могли добавиться новые сканы — не теряем их
+        const current = JSON.parse(localStorage.getItem('offline_scans') || '[]');
+        const added = current.slice(queue.length);
+        localStorage.setItem('offline_scans', JSON.stringify(remaining.concat(added)));
+
+        if (remaining.length === 0) {
+            showNotification(dropped ? `Синхронизировано, отклонено сервером: ${dropped}` : 'Все сохранённые сканы отправлены', dropped ? 'info' : 'success');
+            loadScanHistory();
+        }
+    } finally {
+        offlineSyncRunning = false;
     }
 }
+
+// Повторная отправка очереди раз в минуту — на случай, если сервер был недоступен при включённой сети
+setInterval(() => { if (navigator.onLine) syncOfflineData(); }, 60000);
 
 function handleScanError(error, resultEl) {
     resultEl.innerHTML = `

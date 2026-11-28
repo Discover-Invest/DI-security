@@ -1,12 +1,12 @@
 // Новая версия кэша: при обновлении телефоны сбрасывают старые файлы и берут новый дизайн.
-const CACHE_NAME = 'index-security-v2';
+const CACHE_NAME = 'index-security-v3';
 const ASSETS = [
     '/',
     '/index.html',
     '/css/employee.css',
     '/css/index-employee.css?v=1',
     '/js/theme.js?v=1',
-    '/js/employee-app.js?v=2.7',
+    '/js/employee-app.js?v=2.8',
     '/images/index-logo-light.svg',
     '/images/index-logo-dark.svg',
     '/images/index-mark.svg',
