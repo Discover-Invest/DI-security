@@ -490,3 +490,38 @@ html[data-theme="light"] .leaflet-tile-pane,
 :root:not([data-theme="dark"]) .leaflet-tile-pane {
     filter: brightness(1.06) saturate(0.55) contrast(0.92);
 }
+
+/* Выпадающие списки: своя стрелка с отступом от края вместо системной */
+select:not([multiple]),
+select.input-field,
+select.filter-input,
+select.form-control,
+.preset-filters select.input-field {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 44px;
+    padding: 0 44px 0 14px;
+    line-height: 1.2;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235F6D66' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 16px 16px;
+    cursor: pointer;
+}
+
+html[data-theme="dark"] select:not([multiple]) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238C9B93' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+#map-time-filter { min-height: 40px; height: 40px !important; padding: 0 40px 0 12px !important; width: 150px !important; }
+.filter-row select.filter-input { min-height: 36px; padding: 0 36px 0 10px; background-position: right 10px center; }
+
+select:not([multiple]) {
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    color: var(--text-primary);
+    font: 500 14px Inter, system-ui, sans-serif;
+}
+select:not([multiple]):focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(0, 177, 76, .18); }
+select::-ms-expand { display: none; }
