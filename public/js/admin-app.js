@@ -841,10 +841,9 @@ function renderRealtimeMap(checkpoints, patrols) {
           
           <div style="display: grid; grid-template-columns: 1fr 44px; gap: 8px;">
             <button class="btn btn-primary" onclick="window.open('/print-qr.html?id=${cp.id}&token=${authToken}', '_blank')" style="font-size: 0.85rem; padding: 10px;">
-              🖨️ Скачать QR код
+              <span style="display:inline-flex;vertical-align:-3px;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span> Скачать QR код
             </button>
-            <button class="btn btn-secondary" onclick="editCheckpoint(${cp.id})" title="Изменить" style="padding: 10px; display: flex; align-items: center; justify-content: center;">
-              ✏️
+            <button class="btn btn-secondary" onclick="editCheckpoint(${cp.id})" title="Изменить" style="padding: 10px; display: flex; align-items: center; justify-content: center;"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
             </button>
           </div>
         </div>
@@ -942,10 +941,9 @@ function renderRealtimeMap(checkpoints, patrols) {
             
             <div style="display: grid; grid-template-columns: 1fr 44px; gap: 8px;">
                 <button class="btn btn-primary" onclick="window.open('/print-qr.html?id=${cp.id}&token=${authToken}', '_blank')" style="font-size: 0.85rem; padding: 10px;">
-                    🖨️ Скачать QR код
+                    <span style="display:inline-flex;vertical-align:-3px;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span> Скачать QR код
                 </button>
-                <button class="btn btn-secondary" onclick="editCheckpoint(${cp.id})" title="Изменить" style="padding: 10px; display: flex; align-items: center; justify-content: center;">
-                    ✏️
+                <button class="btn btn-secondary" onclick="editCheckpoint(${cp.id})" title="Изменить" style="padding: 10px; display: flex; align-items: center; justify-content: center;"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
                 </button>
             </div>
         </div>
@@ -1502,9 +1500,9 @@ function renderCheckpointsGrid(checkpoints) {
         </div>
       </div>
       <div class="card-actions">
-        <button class="btn btn-secondary btn-icon" onclick="viewQRCode(${cp.id})" title="QR-код и печать">📷</button>
-        <button class="btn btn-secondary btn-icon" onclick="editCheckpoint(${cp.id})" title="Редактировать">✏️</button>
-        <button class="btn btn-danger btn-icon" onclick="deleteCheckpoint(${cp.id})" title="Удалить">🗑️</button>
+        <button class="btn btn-secondary btn-icon icon-action" onclick="viewQRCode(${cp.id})" title="QR-код и печать" aria-label="QR-код и печать"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M20 20h-3"/></svg></button>
+        <button class="btn btn-secondary btn-icon icon-action" onclick="editCheckpoint(${cp.id})" title="Редактировать" aria-label="Редактировать"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+        <button class="btn btn-danger btn-icon icon-action icon-danger" onclick="deleteCheckpoint(${cp.id})" title="Удалить" aria-label="Удалить"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></button>
       </div>
     </div>
   `).join('');
@@ -1525,7 +1523,7 @@ async function viewQRCode(id) {
           </div>
           <div style="margin-top: 2rem; display: flex; flex-direction: column; gap: 0.75rem;">
             <button class="btn btn-primary" onclick="window.open('/print-qr.html?id=${id}&token=${authToken}', '_blank')" style="width: 100%;">
-              🖨️ Скачать для печати (A4 Прямая печать)
+              <span style="display:inline-flex;vertical-align:-3px;"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span> Скачать для печати (A4 Прямая печать)
             </button>
             <button class="btn btn-secondary" onclick="downloadQRCode('${data.qr_code}', '${data.name}')" style="width: 100%;">
               💾 Скачать только QR
@@ -1905,8 +1903,8 @@ function renderEmployeesTable(employees) {
         </td>
         <td style="color: var(--text-muted); font-size: 0.85rem;">${formatDateTime(emp.created_at)}</td>
         <td>
-          <button class="btn btn-secondary btn-icon" onclick="editEmployee(${emp.id})" title="Редактировать">✏️</button>
-          ${emp.id !== currentUser.id ? `<button class="btn btn-danger btn-icon" onclick="deleteEmployee(${emp.id})" title="Удалить">🗑️</button>` : ''}
+          <button class="btn btn-secondary btn-icon icon-action" onclick="editEmployee(${emp.id})" title="Редактировать" aria-label="Редактировать"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+          ${emp.id !== currentUser.id ? `<button class="btn btn-danger btn-icon icon-action icon-danger" onclick="deleteEmployee(${emp.id})" title="Удалить" aria-label="Удалить"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></button>` : ''}
         </td>
       </tr>
     `;
@@ -2449,8 +2447,8 @@ function renderShiftsTable(shifts) {
         </span>
       </td>
       <td>
-        <button class="btn btn-secondary btn-icon" onclick="editShift(${shift.id})" title="Редактировать">✏️</button>
-        <button class="btn btn-danger btn-icon" onclick="deleteShift(${shift.id})" title="Удалить">🗑️</button>
+        <button class="btn btn-secondary btn-icon icon-action" onclick="editShift(${shift.id})" title="Редактировать" aria-label="Редактировать"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+        <button class="btn btn-danger btn-icon icon-action icon-danger" onclick="deleteShift(${shift.id})" title="Удалить" aria-label="Удалить"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></button>
       </td>
     </tr>
   `).join('');

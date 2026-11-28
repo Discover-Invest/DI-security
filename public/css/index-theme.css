@@ -454,3 +454,39 @@ html[data-theme="dark"] .leaflet-tile-pane { filter: brightness(.72) contrast(1.
 /* Мобильная кнопка выхода — только на телефоне */
 .btn-logout.mobile-logout { display: none; }
 @media (max-width: 768px) { .btn-logout.mobile-logout { display: inline-flex !important; margin-left: 0; } }
+
+/* Кнопки-иконки в карточках и таблицах: одинаковые квадраты, удаление — мягкий красный */
+.btn.icon-action {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-strong);
+    box-shadow: none;
+}
+
+.btn.icon-action svg { width: 18px; height: 18px; }
+.btn.icon-action:hover { background: var(--soft); color: var(--success); border-color: var(--soft-line); transform: none; }
+
+.btn.icon-action.icon-danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+    border-color: transparent;
+}
+
+.btn.icon-action.icon-danger:hover { background: var(--danger); color: #FFFFFF; border-color: var(--danger); }
+html[data-theme="dark"] .btn.icon-action.icon-danger:hover { color: #1A0705; }
+
+.card-actions { gap: 8px; }
+
+/* Карта: в светлой теме чуть светлее и спокойнее, чтобы точки и охранники читались лучше */
+html[data-theme="light"] .leaflet-tile-pane,
+:root:not([data-theme="dark"]) .leaflet-tile-pane {
+    filter: brightness(1.06) saturate(0.55) contrast(0.92);
+}
