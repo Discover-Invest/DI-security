@@ -441,7 +441,22 @@ async function sendGPSUpdate(position) {
 }
 
 // Map Initialization
-function initializeMap() {
+// Яндекс Карты грузятся асинхронно (если их сервер не отвечает, страница больше не зависает):
+// ждём их до 20 секунд, иначе показываем сообщение, а всё остальное приложение работает.
+function initializeMap(attempt = 0) {
+    if (typeof ymaps === 'undefined' || !ymaps.ready) {
+        if (attempt < 40) {
+            setTimeout(() => initializeMap(attempt + 1), 500);
+        } else {
+            console.warn('Яндекс Карты недоступны — карта не показана');
+            const el = document.getElementById('map');
+            if (el && !el.dataset.unavailable) {
+                el.dataset.unavailable = '1';
+                el.innerHTML = '<div style="height:100%;min-height:160px;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;color:var(--text-muted);font-size:.9rem;">Карта временно недоступна. Отметки и GPS работают.</div>';
+            }
+        }
+        return;
+    }
     ymaps.ready(() => {
         map = new ymaps.Map('map', {
             center: [55.751244, 37.618423],
@@ -457,6 +472,9 @@ function initializeMap() {
         });
 
         map.geoObjects.add(userMarker);
+
+        // Точки могли загрузиться раньше карты — дорисуем их
+        if (typeof loadCheckpoints === 'function') loadCheckpoints();
 
         // Try to get user's current location
         if (navigator.geolocation) {
